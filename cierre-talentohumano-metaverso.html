@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metaverso de Talento Humano</title>
+<style>
+  :root{
+    --bg-deep:#160821;
+    --bg-panel:#20103a;
+    --bg-panel-2:#2a1550;
+    --cyan:#00e5ff;
+    --magenta:#ff3ec8;
+    --gold:#ffcc4d;
+    --text:#f1e9ff;
+    --text-dim:#b9a8d9;
+    --ok:#3ce686;
+    --bad:#ff5c7a;
+    --blue:#3b82f6;
+    --green:#22c55e;
+    --purple:#a855f7;
+    --yellow:#eab308;
+    --red:#ef4444;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;width:100%;height:100%;}
+  body{
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
+    background:radial-gradient(circle at 20% 10%, #2a1550 0%, var(--bg-deep) 55%, #0b0414 100%);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:2vh 2vw;
+  }
+  #app{
+    width:100%;
+    max-width:760px;
+    background:linear-gradient(160deg, rgba(32,16,58,0.9), rgba(11,4,20,0.95));
+    border:1px solid rgba(0,229,255,0.25);
+    border-radius:18px;
+    box-shadow:0 0 40px rgba(0,229,255,0.08), 0 0 90px rgba(255,62,200,0.06) inset;
+    padding:clamp(18px,4vw,40px);
+    position:relative;
+    overflow:hidden;
+  }
+  #app::before{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      linear-gradient(90deg, transparent 0%, rgba(0,229,255,0.03) 50%, transparent 100%);
+    pointer-events:none;
+  }
+  .screen{display:none; animation:fadeIn .4s ease;}
+  .screen.active{display:block;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  h1{
+    font-size:clamp(1.3rem,3.2vw,2rem);
+    margin:0 0 6px 0;
+    background:linear-gradient(90deg,var(--cyan),var(--magenta));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    letter-spacing:.5px;
+  }
+  h2{
+    font-size:clamp(1.05rem,2.6vw,1.4rem);
+    color:var(--gold);
+    margin:0 0 14px 0;
+  }
+  .tag{
+    display:inline-block;
+    font-size:.72rem;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--cyan);
+    border:1px solid rgba(0,229,255,0.4);
+    border-radius:20px;
+    padding:3px 12px;
+    margin-bottom:10px;
+  }
+  p{line-height:1.55; color:var(--text-dim); font-size:clamp(.9rem,2vw,1rem);}
+  .ai-line{
+    background:rgba(0,229,255,0.07);
+    border-left:3px solid var(--cyan);
+    padding:12px 14px;
+    border-radius:8px;
+    margin:14px 0;
+    font-style:italic;
+    color:var(--text);
+  }
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;}
+  button.main-btn{
+    background:linear-gradient(90deg,var(--cyan),var(--magenta));
+    border:none;
+    color:#0b0414;
+    font-weight:700;
+    padding:12px 26px;
+    border-radius:30px;
+    font-size:.95rem;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  button.main-btn:hover{transform:translateY(-2px); box-shadow:0 6px 18px rgba(0,229,255,0.25);}
+  button.main-btn:disabled{opacity:.4; cursor:not-allowed; transform:none; box-shadow:none;}
+
+  .progress-wrap{
+    display:flex; align-items:center; gap:10px; margin-bottom:18px;
+  }
+  .progress-bar{
+    flex:1; height:8px; background:rgba(255,255,255,0.08); border-radius:6px; overflow:hidden;
+  }
+  .progress-fill{
+    height:100%; background:linear-gradient(90deg,var(--cyan),var(--magenta));
+    width:0%; transition:width .4s ease;
+  }
+  .progress-label{font-size:.78rem; color:var(--text-dim); white-space:nowrap;}
+
+  .option{
+    display:flex; align-items:center; gap:12px;
+    width:100%;
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.1);
+    color:var(--text);
+    padding:12px 16px;
+    border-radius:12px;
+    margin-bottom:10px;
+    cursor:pointer;
+    font-size:.92rem;
+    text-align:left;
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .option:hover{background:rgba(0,229,255,0.08); border-color:rgba(0,229,255,0.35);}
+  .option.correct{background:rgba(60,230,134,0.18); border-color:var(--ok);}
+  .option.incorrect{background:rgba(255,92,122,0.18); border-color:var(--bad);}
+  .option.disabled{pointer-events:none; opacity:.65;}
+  .dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;}
+
+  .feedback{
+    margin-top:10px; padding:10px 14px; border-radius:10px; font-size:.88rem;
+    display:none;
+  }
+  .feedback.show{display:block; animation:fadeIn .3s ease;}
+  .feedback.ok{background:rgba(60,230,134,0.14); color:var(--ok); border:1px solid rgba(60,230,134,0.35);}
+  .feedback.bad{background:rgba(255,92,122,0.14); color:var(--bad); border:1px solid rgba(255,92,122,0.35);}
+
+  .candidate-grid{display:grid; grid-template-columns:1fr; gap:12px; margin:16px 0;}
+  @media(min-width:560px){.candidate-grid{grid-template-columns:1fr 1fr 1fr;}}
+  .candidate-card{
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.12);
+    border-radius:14px;
+    padding:14px;
+    cursor:pointer;
+    transition:border-color .15s ease, transform .15s ease;
+  }
+  .candidate-card:hover{border-color:var(--cyan); transform:translateY(-2px);}
+  .candidate-card.correct{border-color:var(--ok); background:rgba(60,230,134,0.12);}
+  .candidate-card.incorrect{border-color:var(--bad); background:rgba(255,92,122,0.12);}
+  .candidate-card h3{margin:0 0 8px 0; color:var(--gold); font-size:1rem;}
+  .candidate-card ul{margin:0; padding-left:18px; font-size:.82rem; color:var(--text-dim);}
+
+  .tf-row{display:flex; gap:10px; margin-top:10px;}
+  .tf-btn{
+    flex:1; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.15);
+    background:rgba(255,255,255,0.04); color:var(--text); cursor:pointer; font-weight:600;
+  }
+  .tf-btn.correct{background:rgba(60,230,134,0.2); border-color:var(--ok);}
+  .tf-btn.incorrect{background:rgba(255,92,122,0.2); border-color:var(--bad);}
+  .tf-btn.disabled{pointer-events:none; opacity:.6;}
+
+  .office-scene{
+    position:relative;
+    width:100%;
+    aspect-ratio:16/9;
+    background:linear-gradient(160deg,#1c0e35,#100722);
+    border:1px solid rgba(0,229,255,0.2);
+    border-radius:14px;
+    overflow:hidden;
+    margin:14px 0;
+  }
+  .scene-obj{
+    position:absolute;
+    font-size:clamp(1.6rem,4vw,2.4rem);
+    cursor:pointer;
+    transition:transform .15s ease, filter .2s ease;
+    filter:drop-shadow(0 0 4px rgba(0,229,255,0.4));
+  }
+  .scene-obj:hover{transform:scale(1.15);}
+  .scene-obj.found{filter:drop-shadow(0 0 10px var(--ok)); opacity:.5; pointer-events:none;}
+  .scene-obj.wrong-flash{filter:drop-shadow(0 0 10px var(--bad));}
+
+  .score-pill{
+    display:inline-block; background:rgba(255,204,77,0.12); color:var(--gold);
+    border:1px solid rgba(255,204,77,0.4); padding:6px 14px; border-radius:20px;
+    font-weight:700; font-size:.85rem;
+  }
+
+  .bar-row{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .bar-label{width:150px; font-size:.8rem; color:var(--text-dim); flex-shrink:0;}
+  .bar-track{flex:1; height:16px; background:rgba(255,255,255,0.06); border-radius:8px; overflow:hidden;}
+  .bar-fill{height:100%; width:0%; border-radius:8px; transition:width 1s ease;}
+  .bar-pct{width:44px; text-align:right; font-size:.8rem; color:var(--text);}
+
+  .badge{
+    text-align:center; margin:20px 0;
+  }
+  .badge-icon{font-size:3.4rem;}
+  .badge-name{
+    display:inline-block; margin-top:6px; font-weight:800; color:var(--gold);
+    border:1px solid var(--gold); padding:6px 18px; border-radius:20px; font-size:.9rem;
+  }
+
+  .reflection-card{
+    background:rgba(255,204,77,0.08);
+    border:1px solid rgba(255,204,77,0.3);
+    border-radius:14px;
+    padding:18px;
+    margin-top:14px;
+  }
+  .reflection-card h2{margin-top:0;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- PANTALLA 0: BIENVENIDA -->
+  <div class="screen active" id="screen-welcome">
+    <span class="tag">Metaverso · Talento Humano</span>
+    <h1>Portal de Talento Humano</h1>
+    <p>Un asistente de IA te recibe al ingresar al metaverso corporativo. Antes de avanzar a la sala principal,
+    quiere conocer tu perfil de afinidad dentro del área de Gestión del Talento Humano.</p>
+    <div class="ai-line">"Bienvenido, candidato. Iniciemos con un breve diagnóstico de perfil antes de tu evaluación."</div>
+    <p style="font-size:.82rem;">Primero responderás 5 preguntas de afinidad (no hay respuestas correctas ni incorrectas).
+    Luego entrarás al <strong>Centro de Evaluación de Talento</strong>, donde deberás alcanzar 80 de 100 puntos.</p>
+    <div class="btn-row">
+      <button class="main-btn" onclick="goTo('screen-kuder')">Comenzar</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA 1: KUDER -->
+  <div class="screen" id="screen-kuder">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="kuder-progress"></div></div>
+      <div class="progress-label" id="kuder-progress-label">Pregunta 1/5</div>
+    </div>
+    <h2 id="kuder-question-text"></h2>
+    <div id="kuder-options"></div>
+  </div>
+
+  <!-- PANTALLA 2: RESULTADO KUDER -->
+  <div class="screen" id="screen-kuder-result">
+    <span class="tag">Resultado del diagnóstico</span>
+    <h1>Tu perfil de afinidad</h1>
+    <div id="kuder-bars" style="margin-top:18px;"></div>
+    <div class="ai-line" id="kuder-recommendation"></div>
+    <div class="btn-row">
+      <button class="main-btn" onclick="goTo('screen-transition')">Continuar al Centro de Evaluación</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA 3: TRANSICIÓN -->
+  <div class="screen" id="screen-transition">
+    <span class="tag">Habitación 4</span>
+    <h1>Centro de Evaluación de Talento</h1>
+    <p>Una puerta automática se abre. Una IA de Recursos Humanos te recibe:</p>
+    <div class="ai-line">"Bienvenido, candidato. Has superado la primera fase del proceso de selección.
+    Ahora demuéstranos tus conocimientos, habilidades y capacidad para tomar decisiones.
+    Necesitas 80 de 100 puntos para avanzar."</div>
+    <div class="btn-row">
+      <button class="main-btn" onclick="startAssessment()">Entrar a la sala</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA 4: NIVEL 1 - QUIZ -->
+  <div class="screen" id="screen-n1">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="n1-progress"></div></div>
+      <div class="progress-label"><span class="score-pill" id="score-pill-1">0 / 100 pts</span></div>
+    </div>
+    <span class="tag">Nivel 1 · Test de conocimientos</span>
+    <h2 id="n1-question-text"></h2>
+    <div id="n1-options"></div>
+    <div class="feedback" id="n1-feedback"></div>
+    <div class="btn-row">
+      <button class="main-btn" id="n1-next" style="display:none;" onclick="nextN1()">Siguiente</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA 5: NIVEL 2 - MEJOR CANDIDATO -->
+  <div class="screen" id="screen-n2">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+      <div class="progress-label"><span class="score-pill" id="score-pill-2">0 / 100 pts</span></div>
+    </div>
+    <span class="tag">Nivel 2 · Encuentra al mejor candidato</span>
+    <h2>Vacante: Asistente de Talento Humano</h2>
+    <div class="candidate-grid" id="n2-candidates"></div>
+    <div class="feedback" id="n2-feedback"></div>
+    <div class="btn-row">
+      <button class="main-btn" id="n2-next" style="display:none;" onclick="goTo('screen-n3')">Siguiente</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA 6: NIVEL 3 - V/F -->
+  <div class="screen" id="screen-n3">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="n3-progress"></div></div>
+      <div class="progress-label"><span class="score-pill" id="score-pill-3">0 / 100 pts</span></div>
+    </div>
+    <span class="tag">Nivel 3 · Verdadero o falso</span>
+    <h2 id="n3-question-text"></h2>
+    <div class="tf-row" id="n3-options"></div>
+    <div class="feedback" id="n3-feedback"></div>
+    <div class="btn-row">
+      <button class="main-btn" id="n3-next" style="display:none;" onclick="nextN3()">Siguiente</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA 7: NIVEL 4 - OBSERVACIÓN -->
+  <div class="screen" id="screen-n4">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="n4-progress"></div></div>
+      <div class="progress-label"><span class="score-pill" id="score-pill-4">0 / 100 pts</span></div>
+    </div>
+    <span class="tag">Nivel 4 · Reto de observación</span>
+    <h2>Encuentra los 5 objetos de la oficina de RR.HH.</h2>
+    <p style="font-size:.8rem;">Currículum, contrato laboral, credencial, computadora y manual del empleado.
+    Cuidado: hay objetos que no cuentan.</p>
+    <div class="office-scene" id="office-scene"></div>
+    <div class="feedback" id="n4-feedback"></div>
+    <div class="btn-row">
+      <button class="main-btn" id="n4-next" style="display:none;" onclick="goTo('screen-n5')">Siguiente</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA 8: NIVEL 5 - CASO PRÁCTICO -->
+  <div class="screen" id="screen-n5">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+      <div class="progress-label"><span class="score-pill" id="score-pill-5">0 / 100 pts</span></div>
+    </div>
+    <span class="tag">Nivel 5 · Caso práctico</span>
+    <h2>Selecciona al candidato para un puesto administrativo</h2>
+    <div class="candidate-grid" id="n5-candidates"></div>
+    <div id="n5-justification" style="display:none; margin-top:14px;">
+      <p style="margin-bottom:6px; font-weight:600; color:var(--text);">¿Por qué es la mejor opción?</p>
+      <div id="n5-just-options"></div>
+    </div>
+    <div class="feedback" id="n5-feedback"></div>
+    <div class="btn-row">
+      <button class="main-btn" id="n5-next" style="display:none;" onclick="goTo('screen-final')">Ver resultado final</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA 9: FINAL -->
+  <div class="screen" id="screen-final">
+    <span class="tag">Resultado final</span>
+    <h1 id="final-title"></h1>
+    <p id="final-text"></p>
+    <div class="badge" id="final-badge" style="display:none;">
+      <div class="badge-icon">🥇</div>
+      <div class="badge-name">"Talento en Selección"</div>
+    </div>
+    <p><strong>Puntaje final: <span id="final-score"></span> / 100</strong></p>
+    <div class="btn-row">
+      <button class="main-btn" onclick="goTo('screen-reflection')">Continuar</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA 10: REFLEXIÓN -->
+  <div class="screen" id="screen-reflection">
+    <span class="tag">Cierre</span>
+    <h1>Antes de salir del metaverso...</h1>
+    <div class="reflection-card">
+      <h2>Un último mensaje de la IA</h2>
+      <p style="color:var(--text);">"Elegiste ver más allá de la experiencia y los datos: consideraste actitud,
+      comunicación y ética profesional. Piensa por un momento: <strong>de las áreas de Talento Humano que
+      exploraste hoy, ¿cuál se conecta más con el tipo de profesional que quieres llegar a ser, y qué
+      habilidad de esa área podrías empezar a practicar desde ya?</strong>"</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ---------- ESTADO GENERAL ----------
+let totalScore = 0;
+
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function updateScorePills(){
+  ['score-pill-1','score-pill-2','score-pill-3','score-pill-4','score-pill-5'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.textContent = totalScore + ' / 100 pts';
+  });
+}
+
+// ---------- KUDER ----------
+const kuderQuestions = [
+  {
+    text: "Si llegas a una empresa por primera vez, ¿qué te llama más la atención?",
+    options: [
+      {emoji:"🔵", label:"Conocer a las personas y conversar con ellas.", area:"recruit"},
+      {emoji:"🟢", label:"Aprender cómo funciona la empresa.", area:"training"},
+      {emoji:"🟣", label:"Saber cómo cuidan a sus colaboradores.", area:"wellbeing"},
+      {emoji:"🟡", label:"Entender cómo se organizan los salarios y beneficios.", area:"comp"},
+      {emoji:"🔴", label:"Observar las normas de seguridad.", area:"safety"}
+    ]
+  },
+  {
+    text: "En un trabajo disfrutas más...",
+    options: [
+      {emoji:"🔵", label:"Entrevistar personas.", area:"recruit"},
+      {emoji:"🟢", label:"Enseñar y capacitar.", area:"training"},
+      {emoji:"🟣", label:"Organizar actividades para el personal.", area:"wellbeing"},
+      {emoji:"🟡", label:"Trabajar con datos y documentos.", area:"comp"},
+      {emoji:"🔴", label:"Identificar riesgos y proponer mejoras.", area:"safety"}
+    ]
+  },
+  {
+    text: "Si tuvieras que resolver un problema, preferirías...",
+    options: [
+      {emoji:"🔵", label:"Hablar con las personas involucradas.", area:"recruit"},
+      {emoji:"🟢", label:"Capacitar al equipo.", area:"training"},
+      {emoji:"🟣", label:"Buscar que todos se sientan bien.", area:"wellbeing"},
+      {emoji:"🟡", label:"Revisar información y procedimientos.", area:"comp"},
+      {emoji:"🔴", label:"Aplicar protocolos de seguridad.", area:"safety"}
+    ]
+  },
+  {
+    text: "¿Qué actividad te parece más interesante?",
+    options: [
+      {emoji:"🔵", label:"Realizar entrevistas.", area:"recruit"},
+      {emoji:"🟢", label:"Diseñar cursos.", area:"training"},
+      {emoji:"🟣", label:"Organizar eventos de integración.", area:"wellbeing"},
+      {emoji:"🟡", label:"Revisar nómina.", area:"comp"},
+      {emoji:"🔴", label:"Inspeccionar los puestos de trabajo.", area:"safety"}
+    ]
+  },
+  {
+    text: "Cuando trabajas en equipo normalmente eres quien...",
+    options: [
+      {emoji:"🔵", label:"Escucha y conoce a todos.", area:"recruit"},
+      {emoji:"🟢", label:"Explica cómo hacer las cosas.", area:"training"},
+      {emoji:"🟣", label:"Motiva al grupo.", area:"wellbeing"},
+      {emoji:"🟡", label:"Organiza tiempos y documentos.", area:"comp"},
+      {emoji:"🔴", label:"Verifica que todo se haga correctamente.", area:"safety"}
+    ]
+  }
+];
+
+const areaMeta = {
+  recruit:  {name:"Reclutamiento y Selección",       color:"var(--blue)"},
+  training: {name:"Capacitación y Desarrollo",       color:"var(--green)"},
+  wellbeing:{name:"Bienestar Laboral",               color:"var(--purple)"},
+  comp:     {name:"Compensación y Nómina",           color:"var(--yellow)"},
+  safety:   {name:"Seguridad y Salud Ocupacional",   color:"var(--red)"}
+};
+
+let kuderIndex = 0;
+const kuderScores = {recruit:0, training:0, wellbeing:0, comp:0, safety:0};
+
+function renderKuderQuestion(){
+  const q = kuderQuestions[kuderIndex];
+  document.getElementById('kuder-question-text').textContent = q.text;
+  const pct = ((kuderIndex)/kuderQuestions.length)*100;
+  document.getElementById('kuder-progress').style.width = pct + '%';
+  document.getElementById('kuder-progress-label').textContent = `Pregunta ${kuderIndex+1}/${kuderQuestions.length}`;
+
+  const optsDiv = document.getElementById('kuder-options');
+  optsDiv.innerHTML = '';
+  q.options.forEach(opt=>{
+    const btn = document.createElement('div');
+    btn.className = 'option';
+    btn.innerHTML = `<span class="dot" style="background:${areaMeta[opt.area].color}"></span>${opt.emoji} ${opt.label}`;
+    btn.onclick = ()=>{
+      kuderScores[opt.area] += 3;
+      kuderIndex++;
+      if(kuderIndex < kuderQuestions.length){
+        renderKuderQuestion();
+      } else {
+        showKuderResult();
+      }
+    };
+    optsDiv.appendChild(btn);
+  });
+}
+
+function showKuderResult(){
+  document.getElementById('kuder-progress').style.width = '100%';
+  const barsDiv = document.getElementById('kuder-bars');
+  barsDiv.innerHTML = '';
+  const maxPossible = kuderQuestions.length * 3;
+  let topArea = null, topPct = -1;
+
+  Object.keys(kuderScores).forEach(area=>{
+    const pct = Math.round((kuderScores[area]/maxPossible)*100);
+    if(pct > topPct){ topPct = pct; topArea = area; }
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `
+      <div class="bar-label">${areaMeta[area].name}</div>
+      <div class="bar-track"><div class="bar-fill" style="background:${areaMeta[area].color}"></div></div>
+      <div class="bar-pct">${pct}%</div>
+    `;
+    barsDiv.appendChild(row);
+    requestAnimationFrame(()=>{
+      row.querySelector('.bar-fill').style.width = pct + '%';
+    });
+  });
+
+  document.getElementById('kuder-recommendation').textContent =
+    `"Tu perfil muestra una mayor afinidad con ${areaMeta[topArea].name}. Te recomendamos explorar esta área y considerar oportunidades relacionadas."`;
+
+  goTo('screen-kuder-result');
+}
+
+// ---------- NIVEL 1: QUIZ ----------
+const n1Questions = [
+  {
+    text: "¿Cuál es el primer paso de un proceso de reclutamiento?",
+    options: ["Contratar al candidato","Publicar la vacante","Realizar la inducción","Firmar el contrato"],
+    correct: 1,
+    explain: "Correcto. Todo proceso inicia con la publicación de la vacante."
+  },
+  {
+    text: "¿Qué documento resume la experiencia laboral del candidato?",
+    options: ["Contrato","Currículum Vitae","Reglamento","Manual"],
+    correct: 1,
+    explain: "Correcto. El currículum vitae resume la trayectoria del candidato."
+  },
+  {
+    text: "¿Cuál de estas habilidades blandas es importante en un proceso de selección?",
+    options: ["Trabajo en equipo","Dormir en la jornada","Llegar tarde","Ignorar instrucciones"],
+    correct: 0,
+    explain: "Correcto. El trabajo en equipo es una habilidad blanda muy valorada."
+  },
+  {
+    text: "¿Qué tipo de entrevista busca conocer la personalidad del candidato?",
+    options: ["Entrevista psicológica","Entrevista por competencias","Entrevista telefónica","Ninguna"],
+    correct: 1,
+    explain: "Correcto. La entrevista por competencias evalúa personalidad y comportamiento."
+  },
+  {
+    text: "¿Qué significa confidencialidad en Talento Humano?",
+    options: ["Compartir información","Proteger información privada","Publicar datos","Ignorar normas"],
+    correct: 1,
+    explain: "Correcto. Confidencialidad es proteger la información privada de los colaboradores."
+  }
+];
+let n1Index = 0;
+const N1_POINTS = 8; // 5 x 8 = 40
+
+function startAssessment(){
+  n1Index = 0;
+  renderN1();
+  goTo('screen-n1');
+}
+
+function renderN1(){
+  const q = n1Questions[n1Index];
+  document.getElementById('n1-question-text').textContent = q.text;
+  document.getElementById('n1-progress').style.width = ((n1Index)/n1Questions.length*100)+'%';
+  document.getElementById('n1-feedback').className = 'feedback';
+  document.getElementById('n1-next').style.display = 'none';
+  updateScorePills();
+
+  const optsDiv = document.getElementById('n1-options');
+  optsDiv.innerHTML = '';
+  q.options.forEach((opt,i)=>{
+    const btn = document.createElement('div');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.onclick = ()=>{
+      document.querySelectorAll('#n1-options .option').forEach(o=>o.classList.add('disabled'));
+      const fb = document.getElementById('n1-feedback');
+      if(i === q.correct){
+        btn.classList.add('correct');
+        totalScore += N1_POINTS;
+        fb.textContent = '✔ ' + q.explain;
+        fb.className = 'feedback show ok';
+      } else {
+        btn.classList.add('incorrect');
+        document.querySelectorAll('#n1-options .option')[q.correct].classList.add('correct');
+        fb.textContent = '✘ No es correcto. ' + q.explain;
+        fb.className = 'feedback show bad';
+      }
+      updateScorePills();
+      document.getElementById('n1-next').style.display = 'inline-block';
+    };
+    optsDiv.appendChild(btn);
+  });
+}
+
+function nextN1(){
+  n1Index++;
+  if(n1Index < n1Questions.length){
+    renderN1();
+  } else {
+    document.getElementById('n1-progress').style.width = '100%';
+    renderN2();
+    goTo('screen-n2');
+  }
+}
+
+// ---------- NIVEL 2: MEJOR CANDIDATO ----------
+function renderN2(){
+  updateScorePills();
+  const candidates = [
+    {name:"Candidato A", correct:true, traits:["Experiencia: 2 años","Comunicación excelente","Manejo de Excel","Trabajo en equipo"]},
+    {name:"Candidato B", correct:false, traits:["Experiencia: 6 meses","No conoce Office","No le gusta trabajar en equipo"]},
+    {name:"Candidato C", correct:false, traits:["Experiencia: 4 años","No tiene estudios relacionados"]}
+  ];
+  const grid = document.getElementById('n2-candidates');
+  grid.innerHTML = '';
+  document.getElementById('n2-feedback').className = 'feedback';
+  document.getElementById('n2-next').style.display = 'none';
+
+  candidates.forEach(c=>{
+    const card = document.createElement('div');
+    card.className = 'candidate-card';
+    card.innerHTML = `<h3>${c.name}</h3><ul>${c.traits.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+    card.onclick = ()=>{
+      document.querySelectorAll('#n2-candidates .candidate-card').forEach(el=>el.classList.add('disabled'));
+      const fb = document.getElementById('n2-feedback');
+      if(c.correct){
+        card.classList.add('correct');
+        totalScore += 15;
+        fb.textContent = '✔ Una buena selección considera tanto la experiencia como las competencias y la formación.';
+        fb.className = 'feedback show ok';
+      } else {
+        card.classList.add('incorrect');
+        document.querySelectorAll('#n2-candidates .candidate-card')[0].classList.add('correct');
+        fb.textContent = '✘ No era la mejor opción. Una buena selección considera experiencia, competencias y formación (Candidato A).';
+        fb.className = 'feedback show bad';
+      }
+      updateScorePills();
+      document.getElementById('n2-next').style.display = 'inline-block';
+    };
+    grid.appendChild(card);
+  });
+}
+
+// ---------- NIVEL 3: VERDADERO / FALSO ----------
+const n3Statements = [
+  {text:"El reclutamiento interno consiste en buscar candidatos dentro de la empresa.", answer:true},
+  {text:"Un CV debe contener información falsa para destacar.", answer:false},
+  {text:"Llegar puntual a una entrevista demuestra responsabilidad.", answer:true},
+  {text:"La inducción ocurre antes del reclutamiento.", answer:false}
+];
+let n3Index = 0;
+const N3_POINTS = 5; // 4 x 5 = 20
+
+function renderN3(){
+  const s = n3Statements[n3Index];
+  document.getElementById('n3-question-text').textContent = s.text;
+  document.getElementById('n3-progress').style.width = (n3Index/n3Statements.length*100)+'%';
+  document.getElementById('n3-feedback').className = 'feedback';
+  document.getElementById('n3-next').style.display = 'none';
+  updateScorePills();
+
+  const optsDiv = document.getElementById('n3-options');
+  optsDiv.innerHTML = '';
+  ['Verdadero','Falso'].forEach(label=>{
+    const btn = document.createElement('div');
+    btn.className = 'tf-btn';
+    btn.textContent = label;
+    const val = label === 'Verdadero';
+    btn.onclick = ()=>{
+      document.querySelectorAll('#n3-options .tf-btn').forEach(o=>o.classList.add('disabled'));
+      const fb = document.getElementById('n3-feedback');
+      if(val === s.answer){
+        btn.classList.add('correct');
+        totalScore += N3_POINTS;
+        fb.textContent = '✔ Correcto.';
+        fb.className = 'feedback show ok';
+      } else {
+        btn.classList.add('incorrect');
+        fb.textContent = `✘ Incorrecto. La respuesta correcta es "${s.answer ? 'Verdadero' : 'Falso'}".`;
+        fb.className = 'feedback show bad';
+      }
+      updateScorePills();
+      document.getElementById('n3-next').style.display = 'inline-block';
+    };
+    optsDiv.appendChild(btn);
+  });
+}
+
+function nextN3(){
+  n3Index++;
+  if(n3Index < n3Statements.length){
+    renderN3();
+  } else {
+    document.getElementById('n3-progress').style.width = '100%';
+    renderN4();
+    goTo('screen-n4');
+  }
+}
+
+// ---------- NIVEL 4: OBSERVACIÓN ----------
+const n4Targets = [
+  {emoji:"📄", label:"currículum", top:"15%", left:"10%"},
+  {emoji:"📝", label:"contrato laboral", top:"55%", left:"70%"},
+  {emoji:"🪪", label:"credencial", top:"30%", left:"45%"},
+  {emoji:"💻", label:"computadora", top:"65%", left:"20%"},
+  {emoji:"📘", label:"manual del empleado", top:"10%", left:"75%"}
+];
+const n4Distractors = [
+  {emoji:"☕", top:"45%", left:"85%"},
+  {emoji:"🌵", top:"75%", left:"55%"},
+  {emoji:"🖼️", top:"20%", left:"25%"},
+  {emoji:"📱", top:"60%", left:"40%"}
+];
+let n4Found = 0;
+const N4_POINTS = 3; // 5 x 3 = 15
+
+function renderN4(){
+  updateScorePills();
+  n4Found = 0;
+  document.getElementById('n4-feedback').className = 'feedback';
+  document.getElementById('n4-next').style.display = 'none';
+  document.getElementById('n4-progress').style.width = '0%';
+
+  const scene = document.getElementById('office-scene');
+  scene.innerHTML = '';
+
+  n4Targets.forEach(obj=>{
+    const el = document.createElement('div');
+    el.className = 'scene-obj';
+    el.textContent = obj.emoji;
+    el.style.top = obj.top;
+    el.style.left = obj.left;
+    el.onclick = ()=>{
+      if(el.classList.contains('found')) return;
+      el.classList.add('found');
+      n4Found++;
+      totalScore += N4_POINTS;
+      updateScorePills();
+      document.getElementById('n4-progress').style.width = (n4Found/n4Targets.length*100)+'%';
+      const fb = document.getElementById('n4-feedback');
+      fb.textContent = `✔ Encontraste: ${obj.label} (${n4Found}/${n4Targets.length})`;
+      fb.className = 'feedback show ok';
+      if(n4Found === n4Targets.length){
+        fb.textContent = '✔ ¡Encontraste todos los objetos clave del proceso!';
+        document.getElementById('n4-next').style.display = 'inline-block';
+      }
+    };
+    scene.appendChild(el);
+  });
+
+  n4Distractors.forEach(obj=>{
+    const el = document.createElement('div');
+    el.className = 'scene-obj';
+    el.textContent = obj.emoji;
+    el.style.top = obj.top;
+    el.style.left = obj.left;
+    el.onclick = ()=>{
+      el.classList.add('wrong-flash');
+      const fb = document.getElementById('n4-feedback');
+      fb.textContent = '✘ Ese objeto no forma parte del proceso de selección.';
+      fb.className = 'feedback show bad';
+      setTimeout(()=>el.classList.remove('wrong-flash'), 400);
+    };
+    scene.appendChild(el);
+  });
+}
+
+// ---------- NIVEL 5: CASO PRÁCTICO ----------
+function renderN5(){
+  updateScorePills();
+  const candidates = [
+    {name:"Ana", correct:true, traits:["Experiencia de 3 años","Excelente comunicación","Manejo de Excel"]},
+    {name:"Carlos", correct:false, traits:["Mucha experiencia","Problemas constantes de puntualidad"]},
+    {name:"María", correct:false, traits:["Sin experiencia","Gran actitud y formación reciente"]},
+    {name:"Luis", correct:false, traits:["Experiencia técnica","No cumple los requisitos del puesto"]}
+  ];
+  const grid = document.getElementById('n5-candidates');
+  grid.innerHTML = '';
+  document.getElementById('n5-feedback').className = 'feedback';
+  document.getElementById('n5-next').style.display = 'none';
+  document.getElementById('n5-justification').style.display = 'none';
+
+  candidates.forEach(c=>{
+    const card = document.createElement('div');
+    card.className = 'candidate-card';
+    card.innerHTML = `<h3>${c.name}</h3><ul>${c.traits.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+    card.onclick = ()=>{
+      document.querySelectorAll('#n5-candidates .candidate-card').forEach(el=>el.classList.add('disabled'));
+      const fb = document.getElementById('n5-feedback');
+      if(c.correct){
+        card.classList.add('correct');
+        showN5Justification();
+      } else {
+        card.classList.add('incorrect');
+        document.querySelectorAll('#n5-candidates .candidate-card')[0].classList.add('correct');
+        fb.textContent = '✘ Ana era la mejor opción: combina experiencia, comunicación y manejo de herramientas clave.';
+        fb.className = 'feedback show bad';
+        document.getElementById('n5-next').style.display = 'inline-block';
+      }
+    };
+    grid.appendChild(card);
+  });
+}
+
+function showN5Justification(){
+  const justDiv = document.getElementById('n5-justification');
+  const optsDiv = document.getElementById('n5-just-options');
+  justDiv.style.display = 'block';
+  optsDiv.innerHTML = '';
+  const options = [
+    {text:"Porque combina experiencia relevante, comunicación y manejo de herramientas clave.", correct:true},
+    {text:"Porque es la única mujer entre los candidatos.", correct:false},
+    {text:"Porque tiene más años de experiencia que todos los demás.", correct:false}
+  ];
+  options.forEach(o=>{
+    const btn = document.createElement('div');
+    btn.className = 'option';
+    btn.textContent = o.text;
+    btn.onclick = ()=>{
+      document.querySelectorAll('#n5-just-options .option').forEach(el=>el.classList.add('disabled'));
+      const fb = document.getElementById('n5-feedback');
+      if(o.correct){
+        btn.classList.add('correct');
+        totalScore += 10;
+        fb.textContent = '✔ Correcto. Una buena selección combina experiencia, competencias y habilidades blandas.';
+        fb.className = 'feedback show ok';
+      } else {
+        btn.classList.add('incorrect');
+        document.querySelectorAll('#n5-just-options .option')[0].classList.add('correct');
+        fb.textContent = '✘ La justificación correcta es la combinación de experiencia, comunicación y herramientas.';
+        fb.className = 'feedback show bad';
+      }
+      updateScorePills();
+      document.getElementById('n5-next').style.display = 'inline-block';
+    };
+    optsDiv.appendChild(btn);
+  });
+}
+
+// ---------- FINAL ----------
+function showFinal(){
+  document.getElementById('final-score').textContent = totalScore;
+  const passed = totalScore >= 80;
+  if(passed){
+    document.getElementById('final-title').textContent = '🏆 ¡Felicidades!';
+    document.getElementById('final-text').textContent =
+      'Has superado el Centro de Evaluación de Talento. La IA entrega tu insignia digital y se abre la puerta hacia la siguiente sala del metaverso.';
+    document.getElementById('final-badge').style.display = 'block';
+  } else {
+    document.getElementById('final-title').textContent = 'Casi lo logras';
+    document.getElementById('final-text').textContent =
+      'No alcanzaste los 80 puntos esta vez, pero recorriste todo el proceso de selección: reclutamiento, análisis de perfiles, verificación de información y toma de decisiones. Repasa los conceptos de la semana y vuelve a intentarlo.';
+    document.getElementById('final-badge').style.display = 'none';
+  }
+}
+
+// Hook: al entrar a screen-final, calcular resultado
+const origGoTo = goTo;
+goTo = function(id){
+  if(id === 'screen-final'){ showFinal(); }
+  origGoTo(id);
+};
+
+// Inicializar Kuder al cargar
+renderKuderQuestion();
+</script>
+</body>
+</html>
